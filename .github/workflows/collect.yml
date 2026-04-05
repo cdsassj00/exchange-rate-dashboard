@@ -1,0 +1,42 @@
+# .github/workflows/collect.yml
+# 이 파일이 GitHub Actions의 "워크플로우" 설정 파일입니다
+# GitHub이 이 파일을 읽고 자동으로 Python을 실행합니다
+
+name: 환율 데이터 수집
+
+on:
+  schedule:
+    # 매일 한국시간 오전 9시에 자동 실행 (UTC 0시 = KST 9시)
+    - cron: '0 0 * * *'
+
+  workflow_dispatch:
+    # 이 옵션이 있으면 GitHub 웹에서 수동으로도 실행 가능
+    # Actions 탭 → Run workflow 버튼
+
+jobs:
+  collect-and-deploy:
+    runs-on: ubuntu-latest     # GitHub이 무료로 빌려주는 가상 컴퓨터 (Ubuntu)
+
+    steps:
+      # 1단계: 리포 코드 가져오기
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      # 2단계: Python 설치
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 3단계: Python 스크립트 실행 → data.json 생성
+      - name: 환율 데이터 수집
+        run: python collect_data.py
+
+      # 4단계: 변경된 data.json을 리포에 저장
+      - name: 결과 커밋 & 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "actions@github.com"
+          git add data.json
+          git diff --staged --quiet || git commit -m "📊 환율 데이터 업데이트: $(date +%Y-%m-%d)"
+          git push
